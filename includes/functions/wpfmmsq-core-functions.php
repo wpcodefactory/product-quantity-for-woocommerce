@@ -2,7 +2,7 @@
 /**
  * Product Quantity for WooCommerce - Functions - Core
  *
- * @version 5.3.8
+ * @version 5.5.0
  * @since   1.6.3
  * @author  WPFactory
  */
@@ -160,5 +160,48 @@ if ( ! function_exists( 'wpfmmsq_get_term_meta_value' ) ) {
 	 */
 	function wpfmmsq_get_term_meta_value( $term_meta, $key, $default = '' ) {
 		return ( is_array( $term_meta ) && isset( $term_meta[ $key ] ) ? (string) $term_meta[ $key ] : $default );
+	}
+}
+
+if ( ! function_exists( 'wpfmmsq_get_qty_range' ) ) {
+	/**
+	 * Get a range of quantities safely.
+	 *
+	 * Guards against PHP 8's `ValueError` (and PHP < 8 returning `false`)
+	 * when `range()` is called with a step that exceeds the span between
+	 * `$min` and `$max`. In that case only the start of the range is valid,
+	 * so `array( $min )` is returned.
+	 *
+	 * @version 5.5.0
+	 * @since   5.5.0
+	 *
+	 * @param   int|float|string  $min   Range start.
+	 * @param   int|float|string  $max   Range end.
+	 * @param   int|float|string  $step  Range step.
+	 *
+	 * @return array
+	 */
+	function wpfmmsq_get_qty_range( $min, $max, $step ) {
+		$step_num = (float) $step;
+
+		if ( $step_num <= 0 ) {
+			return array();
+		}
+
+		$min_num = (float) $min;
+		$max_num = (float) $max;
+
+		if ( $min_num === $max_num ) {
+			return array( $min );
+		}
+
+		$span = ( $min_num < $max_num ) ? ( $max_num - $min_num ) : ( $min_num - $max_num );
+
+		if ( $step_num > $span ) {
+			// The step is larger than the range span, so only the start value fits.
+			return array( $min );
+		}
+
+		return range( $min, $max, $step );
 	}
 }

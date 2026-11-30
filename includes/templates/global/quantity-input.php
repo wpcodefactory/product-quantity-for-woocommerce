@@ -2,7 +2,7 @@
 /**
  * Product quantity inputs // Drop down by WPFactory
  *
- * @version 5.4.7
+ * @version 5.5.0
  * @since   1.6.0
  *
  * @todo    [dev] (important) re-check new template in WC 3.6
@@ -121,7 +121,7 @@ if ( ( $max_value && $min_value === $max_value ) || $readonly ) {
 			<?php
 			// Values
 			$values = array();
-			$range  = range( $min_value, $max_value, $step );
+			$range  = wpfmmsq_get_qty_range( $min_value, $max_value, $step );
 			foreach ( $range as $i ) {
 				$values[] = (float) round( $i, 7 );
 			}

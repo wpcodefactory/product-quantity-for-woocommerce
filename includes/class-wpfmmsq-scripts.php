@@ -2,7 +2,7 @@
 /**
  * Product Quantity for WooCommerce - Scripts Class
  *
- * @version 5.4.6
+ * @version 5.5.0
  * @since   1.7.0
  *
  * @author  WPFactory
@@ -544,7 +544,7 @@ if ( ! class_exists( 'WPFMMSQ_Scripts' ) ) :
 		/**
 		 * wpfmmsq_prices_by_variation.
 		 *
-		 * @version 5.3.4
+		 * @version 5.5.0
 		 * @since   1.6.1
 		 */
 		function wpfmmsq_prices_by_variation( $variation_id, $min, $max, $step, $exact_qty ) {
@@ -558,7 +558,7 @@ if ( ! class_exists( 'WPFMMSQ_Scripts' ) ) :
 			if ( empty( $exact_qty ) ) {
 				if ( $min < $max ) {
 					if ( ! empty( $step ) ) {
-						foreach ( range( $min, $max, $step ) as $i ) {
+						foreach ( wpfmmsq_get_qty_range( $min, $max, $step ) as $i ) {
 							$price                        = round( $perunit_price * $i, 2 );
 							$display_price                = wc_price( $price );
 							$return_prices[ (string) $i ] = $display_price;
