@@ -3,7 +3,7 @@
 Plugin Name: Min Max Step Quantity Limits Manager for WooCommerce
 Plugin URI: https://wpfactory.com/item/product-quantity-for-woocommerce/
 Description: Manage product quantity in WooCommerce, beautifully. Define a minimum / maximum / step quantity and more on WooCommerce products.
-Version: 5.4.8
+Version: 5.4.9
 Author: WPFactory
 Author URI: https://wpfactory.com
 Text Domain: product-quantity-for-woocommerce
@@ -99,7 +99,7 @@ if ( ! class_exists( 'WPFMMSQ' ) ) :
 		 * @since 1.0.0
 		 * @var   string
 		 */
-		public $version = '5.4.8';
+		public $version = '5.4.9';
 
 		/**
 		 * core.
@@ -220,7 +220,9 @@ if ( ! class_exists( 'WPFMMSQ' ) ) :
 		function includes() {
 			require_once( 'includes/class-wpfmmsq-migration.php' );
 
-			// Migration is now handled in version_updated().
+			// Instantiate the migration background process so its AJAX/cron
+			// handlers are registered on every request.
+			WPFMMSQ_Migration::get_background_process();
 
 			// Core
 			$this->core = require_once( 'includes/class-wpfmmsq-core.php' );
@@ -262,6 +264,11 @@ if ( ! class_exists( 'WPFMMSQ' ) ) :
 			$this->settings['admin']        = require_once( 'includes/settings/class-wpfmmsq-settings-admin.php' );
 			$this->settings['advanced']     = require_once( 'includes/settings/class-wpfmmsq-settings-advanced.php' );
 
+			// Migration.
+			require_once( 'includes/class-wpfmmsq-migration-tools.php' );
+			add_action( 'admin_init', array( $this, 'maybe_run_migration' ) );
+			add_action( 'admin_notices', array( $this, 'migration_admin_notice' ) );
+
 			// Version updated
 			if ( get_option( 'wpfmmsq_version', '' ) !== $this->version ) {
 				add_action( 'admin_init', array( $this, 'version_updated' ) );
@@ -284,6 +291,10 @@ if ( ! class_exists( 'WPFMMSQ' ) ) :
 
 			$custom_links[] = '<a href="' . admin_url( 'admin.php?page=wc-settings&tab=wpfmmsq' ) . '">' .
 			                  __( 'Settings', 'product-quantity-for-woocommerce' ) .
+			                  '</a>';
+
+			$custom_links[] = '<a href="' . esc_url( admin_url( 'tools.php?page=wpfmmsq-migration' ) ) . '">' .
+			                  __( 'Migration', 'product-quantity-for-woocommerce' ) .
 			                  '</a>';
 
 			$custom_links[] = '<a style=" font-weight: bold;" target="_blank" href="' . esc_url( 'https://wordpress.org/support/plugin/product-quantity-for-woocommerce/reviews/#new-post"' ) . '">' .
@@ -367,18 +378,57 @@ if ( ! class_exists( 'WPFMMSQ' ) ) :
 		 * @since   1.2.0
 		 */
 		function version_updated() {
-			// Run migration if needed
-			require_once( 'includes/class-wpfmmsq-migration.php' );
-			$migration_version = WPFMMSQ_Migration::get_version();
-			if ( get_option( 'wpfmmsq_migration_version', '' ) !== $migration_version ) {
-				try {
-					WPFMMSQ_Migration::run();
-				}
-				catch ( Exception $e ) {
-					error_log( 'WPFMMSQ Migration failed: ' . $e->getMessage() );
-				}
-			}
 			update_option( 'wpfmmsq_version', $this->version );
+		}
+
+		/**
+		 * maybe_run_migration.
+		 *
+		 * @version 5.4.9
+		 * @since   5.4.9
+		 */
+		function maybe_run_migration() {
+			if ( wp_doing_ajax() || ! current_user_can( 'manage_woocommerce' ) ) {
+				return;
+			}
+			require_once( 'includes/class-wpfmmsq-migration.php' );
+			WPFMMSQ_Migration::start();
+		}
+
+		/**
+		 * migration_admin_notice.
+		 *
+		 * @version 5.4.9
+		 * @since   5.4.9
+		 */
+		function migration_admin_notice() {
+			if ( ! current_user_can( 'manage_woocommerce' ) ) {
+				return;
+			}
+			require_once( 'includes/class-wpfmmsq-migration.php' );
+
+			if ( ! WPFMMSQ_Migration::needs_migration() ) {
+				return;
+			}
+
+			$bg        = WPFMMSQ_Migration::get_background_process();
+			$tools_url = admin_url( 'tools.php?page=wpfmmsq-migration' );
+
+			if ( $bg->is_running() || $bg->has_items() ) {
+				$message = sprintf(
+					/* translators: %s: migration tools page URL. */
+					__( 'Product Quantity: migrating product quantity settings in the background. <a href="%s">View status</a>.', 'product-quantity-for-woocommerce' ),
+					esc_url( $tools_url )
+				);
+			} else {
+				$message = sprintf(
+					/* translators: %s: migration tools page URL. */
+					__( 'Product Quantity: product quantity settings migration is pending. <a href="%s">Run migration now</a>.', 'product-quantity-for-woocommerce' ),
+					esc_url( $tools_url )
+				);
+			}
+
+			echo '<div class="notice notice-warning"><p>' . wp_kses_post( $message ) . '</p></div>';
 		}
 
 		/**

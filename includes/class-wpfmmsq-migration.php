@@ -27,6 +27,13 @@ if ( ! class_exists( 'WPFMMSQ_Migration' ) ) :
 		private static $version = '5.3.9';
 
 		/**
+		 * Background process instance.
+		 *
+		 * @var WPFMMSQ_Migration_Bkg_Process|null
+		 */
+		private static $background_process = null;
+
+		/**
 		 * Get migration version.
 		 *
 		 * @version 5.3.4
@@ -39,28 +46,123 @@ if ( ! class_exists( 'WPFMMSQ_Migration' ) ) :
 		}
 
 		/**
-		 * Run all migrations.
+		 * Check whether a migration is pending.
 		 *
-		 * @version 5.3.4
+		 * @version 5.4.9
+		 * @since   5.4.9
+		 *
+		 * @return bool
+		 */
+		public static function needs_migration() {
+			return ( get_option( 'wpfmmsq_migration_version', '' ) !== self::$version );
+		}
+
+		/**
+		 * Start the migration in the background.
+		 *
+		 * @version 5.4.9
+		 * @since   5.4.9
+		 *
+		 * @param bool $force Whether to queue the migration even if it is already complete.
+		 *
+		 * @return bool True if the migration is queued/running.
+		 */
+		public static function start( $force = false ) {
+			if ( ! $force && ! self::needs_migration() ) {
+				return false;
+			}
+
+			$bg = self::get_background_process();
+
+			if ( $bg->is_running() ) {
+				return true;
+			}
+
+			if ( $bg->has_items() ) {
+				$bg->dispatch();
+
+				return true;
+			}
+
+			self::queue( $bg );
+			$bg->save()->dispatch();
+
+			return true;
+		}
+
+		/**
+		 * Run the migration synchronously (WP-CLI).
+		 *
+		 * @version 5.4.9
 		 * @since   5.3.4
 		 */
 		public static function run() {
-			if ( get_transient( 'wpfmmsq_migrating' ) ) {
+			if ( ! self::needs_migration() ) {
 				return;
 			}
 
-			set_transient( 'wpfmmsq_migrating', 1, 300 );
+			$bg = self::get_background_process();
 
-			try {
-				self::migrate_options();
-				self::migrate_post_metas();
-				self::migrate_user_metas();
-				self::migrate_term_metas();
+			if ( ! $bg->has_items() ) {
+				self::queue( $bg );
+				$bg->save();
+			}
 
-				// Only update version if all migrations succeed
-				update_option( 'wpfmmsq_migration_version', self::$version );
-			} finally {
-				delete_transient( 'wpfmmsq_migrating' );
+			$bg->run_sync();
+		}
+
+		/**
+		 * Get the background process instance.
+		 *
+		 * @version 5.4.9
+		 * @since   5.4.9
+		 *
+		 * @return WPFMMSQ_Migration_Bkg_Process
+		 */
+		public static function get_background_process() {
+			if ( null === self::$background_process ) {
+				require_once __DIR__ . '/class-wpfmmsq-migration-bkg-process.php';
+				self::$background_process = new WPFMMSQ_Migration_Bkg_Process();
+			}
+
+			return self::$background_process;
+		}
+
+		/**
+		 * Queue all migration work items.
+		 *
+		 * @version 5.4.9
+		 * @since   5.4.9
+		 *
+		 * @param WPFMMSQ_Migration_Bkg_Process $bg Background process.
+		 */
+		public static function queue( $bg ) {
+			$bg->push_to_queue( array( 'type' => 'options' ) );
+			$bg->push_to_queue( array( 'type' => 'user_meta' ) );
+
+			foreach ( array_keys( self::get_post_meta_mapping() ) as $meta_key ) {
+				$bg->push_to_queue( array(
+					'type'     => 'post_meta',
+					'meta_key' => $meta_key,
+					'after'    => 0,
+				) );
+			}
+
+			foreach ( self::get_term_option_prefix_map() as $old_prefix => $new_prefix ) {
+				$bg->push_to_queue( array(
+					'type'       => 'term_options',
+					'old_prefix' => $old_prefix,
+					'new_prefix' => $new_prefix,
+					'after'      => 0,
+				) );
+			}
+
+			foreach ( self::get_term_option_prefix_map() as $new_prefix ) {
+				$bg->push_to_queue( array(
+					'type'   => 'term_meta_keys',
+					'prefix' => $new_prefix,
+					'after'  => 0,
+				) );
 			}
 		}
 
@@ -224,11 +326,18 @@ if ( ! class_exists( 'WPFMMSQ_Migration' ) ) :
 			'_alg_wc_pq_default'                              => '_wpfmmsq_default',
 			'_alg_wc_pq_exact_qty_allowed'                    => '_wpfmmsq_exact_qty_allowed',
 			'_alg_wc_pq_exact_qty_disallowed'                 => '_wpfmmsq_exact_qty_disallowed',
+			'_alg_wc_pq_min_variable_qty'                     => '_wpfmmsq_min_variable_qty',
+			'_alg_wc_pq_max_variable_qty'                     => '_wpfmmsq_max_variable_qty',
+			'_alg_wc_pq_exact_qty_allowed_variable_qty'       => '_wpfmmsq_exact_qty_allowed_variable_qty',
+			'_alg_wc_pq_exact_qty_disallowed_variable_qty'    => '_wpfmmsq_exact_qty_disallowed_variable_qty',
 			'_alg_wc_pq_qty_dropdown_label_template_singular' => '_wpfmmsq_qty_dropdown_label_template_singular',
 			'_alg_wc_pq_qty_dropdown_label_template_plural'   => '_wpfmmsq_qty_dropdown_label_template_plural',
 			'_alg_wc_pq_qty_price_unit'                       => '_wpfmmsq_qty_price_unit',
+			'_alg_wc_pq_price_unit'                           => '_wpfmmsq_price_unit',
 			'_alg_wc_pq_qty_price_by_qty_unit_singular'       => '_wpfmmsq_qty_price_by_qty_unit_singular',
 			'_alg_wc_pq_qty_price_by_qty_unit_plural'         => '_wpfmmsq_qty_price_by_qty_unit_plural',
+			'_alg_wc_pq_qty_price_by_qty_unit_label_template_singular' => '_wpfmmsq_qty_price_by_qty_unit_label_template_singular',
+			'_alg_wc_pq_qty_price_by_qty_unit_label_template_plural'   => '_wpfmmsq_qty_price_by_qty_unit_label_template_plural',
 		);
 
 		/**
@@ -284,195 +393,6 @@ if ( ! class_exists( 'WPFMMSQ_Migration' ) ) :
 		);
 
 		/**
-		 * Get migration version.
-		 *
-		 * @version 5.3.6
-		 * @since   5.3.4
-		 *
-		 * @return string
-		 */
-		private static function migrate_options() {
-			global $wpdb;
-			$old_keys_to_delete = array();
-			foreach ( self::get_option_mapping() as $old_key => $new_key ) {
-				$old_row    = $wpdb->get_row( $wpdb->prepare(
-					"SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1",
-					$old_key
-				) );
-				$old_exists = ( $old_row !== null );
-				$old_val    = $old_exists ? maybe_unserialize( $old_row->option_value ) : null;
-				$new_exists = $wpdb->get_var( $wpdb->prepare(
-					"SELECT option_id FROM {$wpdb->options} WHERE option_name = %s LIMIT 1",
-					$new_key
-				) );
-				if ( $old_exists && ! $new_exists ) {
-					update_option( $new_key, $old_val );
-					$old_keys_to_delete[] = $old_key;
-				}
-			}
-
-			$generic_rows = $wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s",
-					'alg_wc_pq_%'
-				)
-			);
-
-			foreach ( $generic_rows as $row ) {
-				$old_key = $row->option_name;
-				$new_key = 'wpfmmsq_' . substr( $old_key, strlen( 'alg_wc_pq_' ) );
-				if ( empty( $new_key ) || $new_key === $old_key ) {
-					continue;
-				}
-				$new_exists = $wpdb->get_var(
-					$wpdb->prepare(
-						"SELECT option_id FROM {$wpdb->options} WHERE option_name = %s LIMIT 1",
-						$new_key
-					)
-				);
-				if ( ! $new_exists ) {
-					update_option( $new_key, maybe_unserialize( $row->option_value ) );
-					$old_keys_to_delete[] = $old_key;
-				}
-			}
-
-			// Delete old options after migration
-			foreach ( $old_keys_to_delete as $old_key ) {
-				delete_option( $old_key );
-			}
-		}
-
-		/**
-		 * Migrate post meta.
-		 *
-		 * @version 5.3.6
-		 * @since   5.3.4
-		 */
-		private static function migrate_post_metas() {
-			global $wpdb;
-			$to_delete = array();
-			foreach ( self::get_post_meta_mapping() as $old_key => $new_key ) {
-				$results = $wpdb->get_results(
-					$wpdb->prepare(
-						"SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s",
-						$old_key
-					)
-				);
-				foreach ( $results as $row ) {
-					$exists = $wpdb->get_var( $wpdb->prepare(
-						"SELECT meta_id FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = %s LIMIT 1",
-						$row->post_id, $new_key
-					) );
-					if ( ! $exists ) {
-						update_post_meta( $row->post_id, $new_key, maybe_unserialize( $row->meta_value ) );
-						$to_delete[] = array( 'post_id' => $row->post_id, 'meta_key' => $old_key );
-					}
-				}
-			}
-			// Delete old post meta after migration
-			foreach ( $to_delete as $item ) {
-				delete_post_meta( $item['post_id'], $item['meta_key'] );
-			}
-		}
-
-		/**
-		 * Migrate user meta.
-		 *
-		 * @version 5.3.6
-		 * @since   5.3.4
-		 */
-		private static function migrate_user_metas() {
-			global $wpdb;
-			$to_delete = array();
-			foreach ( self::get_user_meta_mapping() as $old_key => $new_key ) {
-				$results = $wpdb->get_results(
-					$wpdb->prepare(
-						"SELECT user_id, meta_value FROM {$wpdb->usermeta} WHERE meta_key = %s",
-						$old_key
-					)
-				);
-				foreach ( $results as $row ) {
-					$exists = $wpdb->get_var( $wpdb->prepare(
-						"SELECT umeta_id FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = %s LIMIT 1",
-						$row->user_id, $new_key
-					) );
-					if ( ! $exists ) {
-						update_user_meta( $row->user_id, $new_key, maybe_unserialize( $row->meta_value ) );
-						$to_delete[] = array( 'user_id' => $row->user_id, 'meta_key' => $old_key );
-					}
-				}
-			}
-			// Delete old user meta after migration
-			foreach ( $to_delete as $item ) {
-				delete_user_meta( $item['user_id'], $item['meta_key'] );
-			}
-		}
-
-		/**
-		 * Migrate term option buckets.
-		 *
-		 * @version 5.3.9
-		 * @since   5.3.4
-		 */
-		private static function migrate_term_metas() {
-			global $wpdb;
-			$to_delete = array();
-			foreach ( self::get_term_option_prefix_map() as $old_prefix => $new_prefix ) {
-				$results = $wpdb->get_results(
-					$wpdb->prepare(
-						"SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s",
-						$old_prefix . '%'
-					)
-				);
-				foreach ( $results as $row ) {
-					$suffix = substr( $row->option_name, strlen( $old_prefix ) );
-					if ( '' === $suffix ) {
-						continue;
-					}
-					$new_key = $new_prefix . $suffix;
-					if ( false === get_option( $new_key, false ) ) {
-						update_option( $new_key, maybe_unserialize( $row->option_value ) );
-						$to_delete[] = $row->option_name;
-					}
-				}
-			}
-			// Delete old term options after migration
-			foreach ( $to_delete as $old_key ) {
-				delete_option( $old_key );
-			}
-
-			// Migrate legacy keys inside term meta option buckets.
-			foreach ( self::get_term_option_prefix_map() as $new_prefix ) {
-				$results = $wpdb->get_results(
-					$wpdb->prepare(
-						"SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s",
-						$new_prefix . '%'
-					)
-				);
-
-				foreach ( $results as $row ) {
-					$term_meta = maybe_unserialize( $row->option_value );
-					if ( ! is_array( $term_meta ) ) {
-						continue;
-					}
-
-					$updated = false;
-					foreach ( self::get_term_meta_key_mapping() as $old_meta_key => $new_meta_key ) {
-						if ( isset( $term_meta[ $old_meta_key ] ) && ! isset( $term_meta[ $new_meta_key ] ) ) {
-							$term_meta[ $new_meta_key ] = $term_meta[ $old_meta_key ];
-							unset( $term_meta[ $old_meta_key ] );
-							$updated = true;
-						}
-					}
-
-					if ( $updated ) {
-						update_option( $row->option_name, $term_meta );
-					}
-				}
-			}
-		}
-
-		/**
 		 * Legacy-to-new option mapping.
 		 *
 		 * @version 5.3.4
@@ -480,7 +400,7 @@ if ( ! class_exists( 'WPFMMSQ_Migration' ) ) :
 		 *
 		 * @return array<string,string>
 		 */
-		private static function get_option_mapping() {
+		public static function get_option_mapping() {
 			return self::$option_map;
 		}
 
@@ -492,7 +412,7 @@ if ( ! class_exists( 'WPFMMSQ_Migration' ) ) :
 		 *
 		 * @return array<string,string>
 		 */
-		private static function get_post_meta_mapping() {
+		public static function get_post_meta_mapping() {
 			return self::$post_meta_map;
 		}
 
@@ -504,7 +424,7 @@ if ( ! class_exists( 'WPFMMSQ_Migration' ) ) :
 		 *
 		 * @return array<string,string>
 		 */
-		private static function get_user_meta_mapping() {
+		public static function get_user_meta_mapping() {
 			return self::$user_meta_map;
 		}
 
@@ -516,7 +436,7 @@ if ( ! class_exists( 'WPFMMSQ_Migration' ) ) :
 		 *
 		 * @return array<string,string>
 		 */
-		private static function get_term_option_prefix_map() {
+		public static function get_term_option_prefix_map() {
 			return self::$term_option_prefix_map;
 		}
 
@@ -528,7 +448,7 @@ if ( ! class_exists( 'WPFMMSQ_Migration' ) ) :
 		 *
 		 * @return array<string,string>
 		 */
-		private static function get_term_meta_key_mapping() {
+		public static function get_term_meta_key_mapping() {
 			return self::$term_meta_key_map;
 		}
 

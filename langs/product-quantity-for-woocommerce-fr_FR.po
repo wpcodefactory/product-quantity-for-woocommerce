@@ -1754,11 +1754,11 @@ msgstr ""
 msgid "Step quantity for attribute %attribute_title% is %step_per_item_quantity%.  Your current quantity for this attribute is %item_quantity%."
 msgstr ""
 
-#: product-quantity-for-woocommerce-pro.php:290
+#: product-quantity-for-woocommerce-pro.php:301
 msgid "Review Us"
 msgstr ""
 
-#: product-quantity-for-woocommerce-pro.php:295
+#: product-quantity-for-woocommerce-pro.php:306
 msgid "Go Pro"
 msgstr ""
 
@@ -1770,7 +1770,7 @@ msgstr ""
 msgid "https://wpfactory.com"
 msgstr ""
 
-#: product-quantity-for-woocommerce-pro.php:286
+#: product-quantity-for-woocommerce-pro.php:293
 msgid "Settings"
 msgstr ""
 
@@ -1894,11 +1894,11 @@ msgstr ""
 msgid "Allow adding all remaining quantities to the cart after the last multiple of the step value. (Simple product and non-decimal step values are recommended. For now, only classic cart supported)."
 msgstr ""
 
-#: product-quantity-for-woocommerce-pro.php:342
+#: product-quantity-for-woocommerce-pro.php:353
 msgid "Quantity Manager"
 msgstr ""
 
-#: product-quantity-for-woocommerce-pro.php:343
+#: product-quantity-for-woocommerce-pro.php:354
 msgid "Min Max Step Quantity Limits Manager"
 msgstr ""
 
@@ -2099,4 +2099,59 @@ msgstr ""
 
 #: includes/settings/class-wpfmmsq-settings-min.php:206
 msgid "Disable all products"
+msgstr ""
+
+#: includes/class-wpfmmsq-migration-bkg-process.php:487
+#: includes/class-wpfmmsq-migration-bkg-process.php:488
+msgid "Product Quantity migration complete"
+msgstr ""
+
+#: includes/class-wpfmmsq-migration-bkg-process.php:489
+msgid "The Product Quantity for WooCommerce data migration has finished."
+msgstr ""
+
+#: includes/class-wpfmmsq-migration-tools.php:35
+#: includes/class-wpfmmsq-migration-tools.php:36
+#: includes/class-wpfmmsq-migration-tools.php:64
+msgid "Product Quantity Migration"
+msgstr ""
+
+#. translators: %s: email address.
+#: includes/class-wpfmmsq-migration-tools.php:75
+msgid "Migration started. An email will be sent to %s when the task is done."
+msgstr ""
+
+#: includes/class-wpfmmsq-migration-tools.php:86
+msgid "Migration is currently running in the background. You can leave this page; it will continue automatically and you will receive an email when it finishes."
+msgstr ""
+
+#: includes/class-wpfmmsq-migration-tools.php:90
+msgid "No migration is necessary."
+msgstr ""
+
+#: includes/class-wpfmmsq-migration-tools.php:92
+msgid "Current migration version: %s"
+msgstr ""
+
+#: includes/class-wpfmmsq-migration-tools.php:99
+#: includes/class-wpfmmsq-migration-tools.php:108
+msgid "Run migration"
+msgstr ""
+
+#: includes/class-wpfmmsq-migration-tools.php:103
+msgid "Migration is pending. Click \"Run migration\" to start it. You will receive an email when it finishes."
+msgstr ""
+
+#: product-quantity-for-woocommerce-pro.php:297
+msgid "Migration"
+msgstr ""
+
+#. translators: %s: migration tools page URL.
+#: product-quantity-for-woocommerce-pro.php:420
+msgid "Product Quantity: migrating product quantity settings in the background. <a href=\"%s\">View status</a>."
+msgstr ""
+
+#. translators: %s: migration tools page URL.
+#: product-quantity-for-woocommerce-pro.php:426
+msgid "Product Quantity: product quantity settings migration is pending. <a href=\"%s\">Run migration now</a>."
 msgstr ""
