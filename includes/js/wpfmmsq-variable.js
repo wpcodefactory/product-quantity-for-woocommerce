@@ -1,7 +1,7 @@
 /**
  * wpfmmsq-variable.js
  *
- * @version 5.4.1
+ * @version 5.5.1
  * @since   1.0.0
  */
 
@@ -277,6 +277,11 @@ function wpfmmsq_get_options_input( variation_id, quantity_input_var ) {
 			}
 			if ( response.max > 0 ) {
 				quantity_input_var.prop( 'max', response.max );
+			} else {
+				// Clear a stale max (e.g. from the parent product) when the variation
+				// has no purchasable max, otherwise min could end up above max and the
+				// force min/max check would keep toggling the value.
+				quantity_input_var.prop( 'max', '' );
 			}
 			if ( response.step > 0 ) {
 				quantity_input_var.prop( 'step', response.step );

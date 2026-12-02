@@ -3,7 +3,7 @@ Contributors: wpcodefactory, omardabbas, karzin, anbinder, kousikmukherjeeli, ae
 Tags: minimum quantity, maximum quantity, dropdown, quantity, decimal quantity
 Requires at least: 6.1
 Tested up to: 7.1
-Stable tag: 5.5.0
+Stable tag: 5.5.1
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -344,6 +344,12 @@ ___
 Once activated, access the plugin's settings by navigating to the “WPFactory” menu and look for the relevant tab.
 
 == Changelog ==
+
+= 5.5.1 - 02/12/2026 =
+* Fix - Migration - Background migration now works on sites protected by HTTP Basic Auth.
+* Fix - Migration - A stalled background migration now resumes automatically on the next admin page load.
+* Dev - Migration - Added a progress bar to the migration page.
+* Fix - Variable Products - Fixed quantity field flickering when an out-of-stock variation has a minimum above its maximum.
 
 = 5.5.0 - 30/11/2026 =
 * Fix - Price by Quantity - Fixed a fatal `ValueError` on PHP 8 (`range(): Argument #3 ($step) must not exceed the specified range`) when a product's quantity step exceeded the span between its minimum and maximum quantity (e.g. min 100, step 100, stock 150).

@@ -78,6 +78,82 @@ if ( ! class_exists( 'WPFMMSQ_Migration_Bkg_Process' ) ) :
 		}
 
 		/**
+		 * Get the async request post args.
+		 *
+		 * Passes HTTP Basic Auth credentials through to the background request
+		 * so the migration can still run on sites protected by .htaccess auth.
+		 *
+		 * @version 5.4.9
+		 * @since   5.4.9
+		 *
+		 * @return array
+		 */
+		public function get_post_args() {
+			$args = parent::get_post_args();
+			$auth = $this->get_basic_auth_credentials();
+
+			if ( $auth ) {
+				$args['headers'] = array(
+					'Authorization' => 'Basic ' . base64_encode( $auth['user'] . ':' . $auth['pass'] ),
+				);
+			}
+
+			return $args;
+		}
+
+		/**
+		 * Get HTTP Basic Auth credentials from the current request.
+		 *
+		 * @version 5.4.9
+		 * @since   5.4.9
+		 *
+		 * @return array|false
+		 */
+		protected function get_basic_auth_credentials() {
+			if ( isset( $_SERVER['PHP_AUTH_USER'] ) ) {
+				return array(
+					'user' => $_SERVER['PHP_AUTH_USER'],
+					'pass' => isset( $_SERVER['PHP_AUTH_PW'] ) ? $_SERVER['PHP_AUTH_PW'] : '',
+				);
+			}
+
+			foreach ( array( 'HTTP_AUTHORIZATION', 'REDIRECT_HTTP_AUTHORIZATION' ) as $key ) {
+				if ( ! empty( $_SERVER[ $key ] ) && preg_match( '/^Basic\s+(.+)$/i', $_SERVER[ $key ], $matches ) ) {
+					$decoded = base64_decode( $matches[1] );
+					if ( false !== strpos( $decoded, ':' ) ) {
+						$parts = explode( ':', $decoded, 2 );
+
+						return array( 'user' => $parts[0], 'pass' => $parts[1] );
+					}
+				}
+			}
+
+			return false;
+		}
+
+		/**
+		 * Update the migration progress option.
+		 *
+		 * @version 5.4.9
+		 * @since   5.4.9
+		 *
+		 * @param string $stage          Current stage key.
+		 * @param int    $processed_delta Rows processed in this step.
+		 */
+		protected function update_progress( $stage, $processed_delta ) {
+			$progress = get_option( 'wpfmmsq_migration_progress', array() );
+			if ( ! is_array( $progress ) ) {
+				$progress = array();
+			}
+
+			$progress['stage']     = $stage;
+			$progress['processed'] = ( isset( $progress['processed'] ) ? (int) $progress['processed'] : 0 ) + (int) $processed_delta;
+			$progress['updated']   = time();
+
+			update_option( 'wpfmmsq_migration_progress', $progress, false );
+		}
+
+		/**
 		 * Run the queue synchronously (used by WP-CLI).
 		 *
 		 * @version 5.4.9
@@ -199,6 +275,8 @@ if ( ! class_exists( 'WPFMMSQ_Migration_Bkg_Process' ) ) :
 				delete_option( $old_key );
 			}
 
+			$this->update_progress( 'options', count( WPFMMSQ_Migration::get_option_mapping() ) + count( $generic_rows ) );
+
 			return false;
 		}
 
@@ -213,6 +291,7 @@ if ( ! class_exists( 'WPFMMSQ_Migration_Bkg_Process' ) ) :
 		protected function task_user_metas() {
 			global $wpdb;
 			$to_delete = array();
+			$processed = 0;
 
 			foreach ( WPFMMSQ_Migration::get_user_meta_mapping() as $old_key => $new_key ) {
 				$results = $wpdb->get_results(
@@ -221,6 +300,7 @@ if ( ! class_exists( 'WPFMMSQ_Migration_Bkg_Process' ) ) :
 						$old_key
 					)
 				);
+				$processed += count( $results );
 				foreach ( $results as $row ) {
 					$exists = $wpdb->get_var( $wpdb->prepare(
 						"SELECT umeta_id FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = %s LIMIT 1",
@@ -236,6 +316,8 @@ if ( ! class_exists( 'WPFMMSQ_Migration_Bkg_Process' ) ) :
 			foreach ( $to_delete as $item ) {
 				delete_user_meta( $item['user_id'], $item['meta_key'] );
 			}
+
+			$this->update_progress( 'user_meta', $processed );
 
 			return false;
 		}
@@ -286,6 +368,8 @@ if ( ! class_exists( 'WPFMMSQ_Migration_Bkg_Process' ) ) :
 					delete_post_meta( $row->post_id, $meta_key );
 				}
 			}
+
+			$this->update_progress( 'post_meta', count( $rows ) );
 
 			if ( count( $rows ) < $limit ) {
 				return false;
@@ -344,6 +428,8 @@ if ( ! class_exists( 'WPFMMSQ_Migration_Bkg_Process' ) ) :
 					delete_option( $row->option_name );
 				}
 			}
+
+			$this->update_progress( 'term_options', count( $rows ) );
 
 			if ( count( $rows ) < $limit ) {
 				return false;
@@ -417,6 +503,8 @@ if ( ! class_exists( 'WPFMMSQ_Migration_Bkg_Process' ) ) :
 				}
 			}
 
+			$this->update_progress( 'term_meta_keys', count( $rows ) );
+
 			if ( count( $rows ) < $limit ) {
 				return false;
 			}
@@ -434,6 +522,8 @@ if ( ! class_exists( 'WPFMMSQ_Migration_Bkg_Process' ) ) :
 		 */
 		protected function complete() {
 			update_option( 'wpfmmsq_migration_version', WPFMMSQ_Migration::get_version() );
+			delete_option( 'wpfmmsq_migration_progress' );
+			set_transient( 'wpfmmsq_migration_completed', 1, 60 );
 
 			if ( 'yes' === get_option( 'wpfmmsq_migration_notify', 'no' ) ) {
 				delete_option( 'wpfmmsq_migration_notify' );

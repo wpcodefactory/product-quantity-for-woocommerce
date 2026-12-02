@@ -2101,45 +2101,32 @@ msgstr ""
 msgid "Disable all products"
 msgstr ""
 
-#: includes/class-wpfmmsq-migration-bkg-process.php:487
-#: includes/class-wpfmmsq-migration-bkg-process.php:488
+#: includes/class-wpfmmsq-migration-bkg-process.php:577
+#: includes/class-wpfmmsq-migration-bkg-process.php:578
 msgid "Product Quantity migration complete"
 msgstr ""
 
-#: includes/class-wpfmmsq-migration-bkg-process.php:489
+#: includes/class-wpfmmsq-migration-bkg-process.php:579
 msgid "The Product Quantity for WooCommerce data migration has finished."
 msgstr ""
 
-#: includes/class-wpfmmsq-migration-tools.php:35
 #: includes/class-wpfmmsq-migration-tools.php:36
-#: includes/class-wpfmmsq-migration-tools.php:64
+#: includes/class-wpfmmsq-migration-tools.php:37
+#: includes/class-wpfmmsq-migration-tools.php:71
 msgid "Product Quantity Migration"
 msgstr ""
 
 #. translators: %s: email address.
-#: includes/class-wpfmmsq-migration-tools.php:75
+#: includes/class-wpfmmsq-migration-tools.php:82
 msgid "Migration started. An email will be sent to %s when the task is done."
 msgstr ""
 
-#: includes/class-wpfmmsq-migration-tools.php:86
+#: includes/class-wpfmmsq-migration-tools.php:92
 msgid "Migration is currently running in the background. You can leave this page; it will continue automatically and you will receive an email when it finishes."
 msgstr ""
 
-#: includes/class-wpfmmsq-migration-tools.php:90
-msgid "No migration is necessary."
-msgstr ""
-
-#: includes/class-wpfmmsq-migration-tools.php:92
-msgid "Current migration version: %s"
-msgstr ""
-
-#: includes/class-wpfmmsq-migration-tools.php:99
-#: includes/class-wpfmmsq-migration-tools.php:108
+#: includes/class-wpfmmsq-migration-tools.php:134
 msgid "Run migration"
-msgstr ""
-
-#: includes/class-wpfmmsq-migration-tools.php:103
-msgid "Migration is pending. Click \"Run migration\" to start it. You will receive an email when it finishes."
 msgstr ""
 
 #: product-quantity-for-woocommerce-pro.php:297
@@ -2147,11 +2134,31 @@ msgid "Migration"
 msgstr ""
 
 #. translators: %s: migration tools page URL.
-#: product-quantity-for-woocommerce-pro.php:420
+#: product-quantity-for-woocommerce-pro.php:422
 msgid "Product Quantity: migrating product quantity settings in the background. <a href=\"%s\">View status</a>."
 msgstr ""
 
 #. translators: %s: migration tools page URL.
-#: product-quantity-for-woocommerce-pro.php:426
+#: product-quantity-for-woocommerce-pro.php:428
 msgid "Product Quantity: product quantity settings migration is pending. <a href=\"%s\">Run migration now</a>."
+msgstr ""
+
+#: includes/class-wpfmmsq-migration-tools.php:94
+msgid "Migration is necessary."
+msgstr ""
+
+#: includes/class-wpfmmsq-migration-tools.php:97
+msgid "Migration is not necessary."
+msgstr ""
+
+#: includes/class-wpfmmsq-migration-tools.php:101
+msgid "This tool migrates your product quantity settings from the legacy format used by older versions of the plugin to the current format. It runs in the background in small batches, so it can process large catalogues without timing out. You can run it again at any time; it only fills in missing values and never overwrites existing settings."
+msgstr ""
+
+#: includes/class-wpfmmsq-migration-tools.php:119
+msgid "Migration progress - %1$d%% complete"
+msgstr ""
+
+#: includes/class-wpfmmsq-migration-tools.php:128
+msgid "Check necessity"
 msgstr ""

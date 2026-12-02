@@ -58,6 +58,102 @@ if ( ! class_exists( 'WPFMMSQ_Migration' ) ) :
 		}
 
 		/**
+		 * Check whether there is pending migration work.
+		 *
+		 * Returns true only when legacy data exists whose new counterpart is
+		 * still missing. Legacy rows that already have a matching new value are
+		 * intentionally kept by the migration (to never overwrite), so their
+		 * presence alone does not mean the migration has anything left to do.
+		 *
+		 * @version 5.5.1
+		 * @since   5.5.1
+		 *
+		 * @return bool
+		 */
+		public static function has_pending_migration() {
+			global $wpdb;
+
+			// Options: legacy key present and new key missing.
+			foreach ( self::get_option_mapping() as $old_key => $new_key ) {
+				if ( false === get_option( $new_key, false ) && false !== get_option( $old_key, false ) ) {
+					return true;
+				}
+			}
+
+			$generic_keys = $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'alg_wc_pq_%'" );
+			foreach ( $generic_keys as $old_key ) {
+				$new_key = 'wpfmmsq_' . substr( $old_key, strlen( 'alg_wc_pq_' ) );
+				if ( false === get_option( $new_key, false ) ) {
+					return true;
+				}
+			}
+
+			// User meta: legacy row whose new counterpart is missing.
+			foreach ( self::get_user_meta_mapping() as $old_key => $new_key ) {
+				$has = $wpdb->get_var( $wpdb->prepare(
+					"SELECT p.user_id FROM {$wpdb->usermeta} p
+					 LEFT JOIN {$wpdb->usermeta} n ON n.user_id = p.user_id AND n.meta_key = %s
+					 WHERE p.meta_key = %s AND n.umeta_id IS NULL LIMIT 1",
+					$new_key, $old_key
+				) );
+				if ( $has ) {
+					return true;
+				}
+			}
+
+			// Post meta: legacy row whose new counterpart is missing.
+			foreach ( self::get_post_meta_mapping() as $old_key => $new_key ) {
+				$has = $wpdb->get_var( $wpdb->prepare(
+					"SELECT p.post_id FROM {$wpdb->postmeta} p
+					 LEFT JOIN {$wpdb->postmeta} n ON n.post_id = p.post_id AND n.meta_key = %s
+					 WHERE p.meta_key = %s AND n.meta_id IS NULL LIMIT 1",
+					$new_key, $old_key
+				) );
+				if ( $has ) {
+					return true;
+				}
+			}
+
+			// Term option buckets: legacy bucket whose new bucket is missing.
+			foreach ( self::get_term_option_prefix_map() as $old_prefix => $new_prefix ) {
+				$old_buckets = $wpdb->get_col( $wpdb->prepare(
+					"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",
+					$old_prefix . '%'
+				) );
+				foreach ( $old_buckets as $old_name ) {
+					$suffix = substr( $old_name, strlen( $old_prefix ) );
+					if ( '' === $suffix ) {
+						continue;
+					}
+					if ( false === get_option( $new_prefix . $suffix, false ) ) {
+						return true;
+					}
+				}
+			}
+
+			// Legacy keys inside new term buckets.
+			foreach ( self::get_term_option_prefix_map() as $new_prefix ) {
+				$rows = $wpdb->get_results( $wpdb->prepare(
+					"SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s",
+					$new_prefix . '%'
+				) );
+				foreach ( $rows as $row ) {
+					$meta = maybe_unserialize( $row->option_value );
+					if ( ! is_array( $meta ) ) {
+						continue;
+					}
+					foreach ( self::get_term_meta_key_mapping() as $old_meta_key => $new_meta_key ) {
+						if ( isset( $meta[ $old_meta_key ] ) && ! isset( $meta[ $new_meta_key ] ) ) {
+							return true;
+						}
+					}
+				}
+			}
+
+			return false;
+		}
+
+		/**
 		 * Start the migration in the background.
 		 *
 		 * @version 5.4.9
@@ -79,6 +175,7 @@ if ( ! class_exists( 'WPFMMSQ_Migration' ) ) :
 			}
 
 			if ( $bg->has_items() ) {
+				self::maybe_init_progress();
 				$bg->dispatch();
 
 				return true;
@@ -88,6 +185,45 @@ if ( ! class_exists( 'WPFMMSQ_Migration' ) ) :
 			$bg->save()->dispatch();
 
 			return true;
+		}
+
+		/**
+		 * Resume a queued migration that is no longer running.
+		 *
+		 * @version 5.4.9
+		 * @since   5.4.9
+		 *
+		 * @return bool True if a queued migration was dispatched.
+		 */
+		public static function resume() {
+			$bg = self::get_background_process();
+
+			if ( $bg->is_running() ) {
+				return true;
+			}
+
+			if ( $bg->has_items() ) {
+				self::maybe_init_progress();
+				$bg->dispatch();
+
+				return true;
+			}
+
+			return false;
+		}
+
+		/**
+		 * Initialize the progress option if it is missing or incomplete.
+		 *
+		 * @version 5.5.1
+		 * @since   5.5.1
+		 */
+		public static function maybe_init_progress() {
+			$progress = get_option( 'wpfmmsq_migration_progress', array() );
+
+			if ( ! is_array( $progress ) || ! isset( $progress['total'] ) ) {
+				self::init_progress();
+			}
 		}
 
 		/**
@@ -137,6 +273,8 @@ if ( ! class_exists( 'WPFMMSQ_Migration' ) ) :
 		 * @param WPFMMSQ_Migration_Bkg_Process $bg Background process.
 		 */
 		public static function queue( $bg ) {
+			self::init_progress();
+
 			$bg->push_to_queue( array( 'type' => 'options' ) );
 			$bg->push_to_queue( array( 'type' => 'user_meta' ) );
 
@@ -164,6 +302,53 @@ if ( ! class_exists( 'WPFMMSQ_Migration' ) ) :
 					'after'  => 0,
 				) );
 			}
+		}
+
+		/**
+		 * Store the initial migration progress totals.
+		 *
+		 * @version 5.4.9
+		 * @since   5.4.9
+		 */
+		public static function init_progress() {
+			global $wpdb;
+			$total = 0;
+
+			$total += count( self::get_option_mapping() );
+			$total += (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE 'alg_wc_pq_%'" );
+
+			foreach ( array_keys( self::get_user_meta_mapping() ) as $key ) {
+				$total += (int) $wpdb->get_var( $wpdb->prepare(
+					"SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key = %s",
+					$key
+				) );
+			}
+
+			foreach ( array_keys( self::get_post_meta_mapping() ) as $key ) {
+				$total += (int) $wpdb->get_var( $wpdb->prepare(
+					"SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = %s",
+					$key
+				) );
+			}
+
+			foreach ( self::get_term_option_prefix_map() as $old_prefix => $new_prefix ) {
+				$total += (int) $wpdb->get_var( $wpdb->prepare(
+					"SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE %s",
+					$old_prefix . '%'
+				) );
+				$total += (int) $wpdb->get_var( $wpdb->prepare(
+					"SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE %s",
+					$new_prefix . '%'
+				) );
+			}
+
+			update_option( 'wpfmmsq_migration_progress', array(
+				'total'     => $total,
+				'processed' => 0,
+				'stage'     => '',
+				'status'    => 'running',
+				'updated'   => time(),
+			), false );
 		}
 
 		/**
