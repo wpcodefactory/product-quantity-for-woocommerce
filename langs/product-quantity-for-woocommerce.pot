@@ -2,14 +2,14 @@
 # This file is distributed under the GNU General Public License v3.0.
 msgid ""
 msgstr ""
-"Project-Id-Version: product-quantity-for-woocommerce 5.5.1\n"
+"Project-Id-Version: product-quantity-for-woocommerce 5.5.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/product-quantity-for-woocommerce\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T23:17:33+01:00\n"
+"POT-Creation-Date: 2026-12-17T21:02:10+01:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: product-quantity-for-woocommerce\n"
@@ -67,41 +67,41 @@ msgstr ""
 msgid "%qty% x %product_title% has been added to your cart."
 msgstr ""
 
-#: includes/class-wpfmmsq-core.php:1222
+#: includes/class-wpfmmsq-core.php:1245
 msgctxt "Item name in quotes"
 msgid "&ldquo;%s&rdquo;"
 msgstr ""
 
-#: includes/class-wpfmmsq-core.php:1227
+#: includes/class-wpfmmsq-core.php:1250
 msgid "%s have been added to cart."
 msgid_plural "%s have been added to cart."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-wpfmmsq-core.php:1228
+#: includes/class-wpfmmsq-core.php:1251
 msgid "View cart"
 msgstr ""
 
-#: includes/class-wpfmmsq-core.php:1881
 #: includes/class-wpfmmsq-core.php:1904
+#: includes/class-wpfmmsq-core.php:1927
 msgid "Please choose the quantity of item add to cart. It should be more than zero"
 msgstr ""
 
-#: includes/class-wpfmmsq-core.php:2806
+#: includes/class-wpfmmsq-core.php:2829
 msgid "unit"
 msgstr ""
 
-#: includes/class-wpfmmsq-core.php:2807
+#: includes/class-wpfmmsq-core.php:2830
 msgid "units"
 msgstr ""
 
-#: includes/class-wpfmmsq-core.php:3193
-#: includes/class-wpfmmsq-core.php:3196
+#: includes/class-wpfmmsq-core.php:3216
+#: includes/class-wpfmmsq-core.php:3219
 #: includes/settings/class-wpfmmsq-settings-price-by-qty.php:132
 msgid "%price% for %qty% %unit%."
 msgstr ""
 
-#: includes/class-wpfmmsq-core.php:3195
+#: includes/class-wpfmmsq-core.php:3218
 msgid "%price% for %qty% pcs."
 msgstr ""
 

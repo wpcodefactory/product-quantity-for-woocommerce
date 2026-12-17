@@ -1,7 +1,7 @@
 /**
  * wpfmmsq-variable.js
  *
- * @version 5.5.1
+ * @version 5.5.2
  * @since   1.0.0
  */
 
@@ -243,12 +243,29 @@ jQuery( document ).ready( function () {
 			} else {
 				quantity_dropdown_var.change();
 			}
-		} else {
-			if ( quantity_select_var.length > 0 ) {
-				wpfmmsq_get_dropdown_options( variation_id, quantity_select_var );
-			} else {
-				wpfmmsq_get_options_input( variation_id, quantity_input_var );
+		} else if ( variation_id > 0 && quantity_select_var.length > 0 ) {
+			wpfmmsq_get_dropdown_options( variation_id, quantity_select_var );
+		} else if ( variation_id > 0 && variation.wpfmmsq_step !== undefined ) {
+			var max_qty_var = ( ( !isNaN( parseFloat( variation.max_qty ) ) && parseFloat( variation.max_qty ) > 0 ) ? parseFloat( variation.max_qty ) : '' );
+			var min_qty_var = ( !isNaN( parseFloat( variation.min_qty ) ) ? parseFloat( variation.min_qty ) : 1 );
+			var step_var = ( !isNaN( parseFloat( variation.wpfmmsq_step ) ) ? parseFloat( variation.wpfmmsq_step ) : 1 );
+			var default_var = ( !isNaN( parseFloat( variation.wpfmmsq_default ) ) ? parseFloat( variation.wpfmmsq_default ) : 0 );
+
+			quantity_input_var.prop( 'max', max_qty_var );
+			quantity_input_var.prop( 'min', min_qty_var );
+			quantity_input_var.prop( 'step', step_var );
+
+			if ( wpfmmsq_quantities_options[ 'reset_to_min' ] ) {
+				quantity_input_var.val( min_qty_var ).change();
+			} else if ( wpfmmsq_quantities_options[ 'reset_to_max' ] ) {
+				quantity_input_var.val( max_qty_var ).change();
+			} else if ( default_var > 0 ) {
+				quantity_input_var.val( default_var ).change();
+			} else if ( cur_val < min_qty_var ) {
+				quantity_input_var.val( min_qty_var ).change();
 			}
+		} else {
+			wpfmmsq_get_options_input( variation_id, quantity_input_var );
 		}
 	} );
 } );

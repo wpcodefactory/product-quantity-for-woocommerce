@@ -2,8 +2,7 @@
 /**
  * Product Quantity for WooCommerce - Core Class
  *
- * @version 5.4.7
- * @version 5.4.2
+ * @version 5.5.2
  * @since   1.0.0
  * @author  WPFactory
  */
@@ -194,7 +193,7 @@ if ( ! class_exists( 'WPFMMSQ_Core' ) ) :
 		/**
 		 * Constructor.
 		 *
-		 * @version 5.3.9
+		 * @version 5.5.2
 		 * @since   1.0.0
 		 *
 		 * @todo    [fix] mini-cart number of items for decimal qty
@@ -253,6 +252,11 @@ if ( ! class_exists( 'WPFMMSQ_Core' ) ) :
 					if ( 'disabled' != ( $this->force_on_loop = get_option( 'wpfmmsq_force_on_loop', 'disabled' ) ) ) {
 						add_filter( 'woocommerce_loop_add_to_cart_args', array( $this, 'force_qty_on_loop' ), PHP_INT_MAX, 2 );
 					}
+				}
+
+				// Variation step/default in available variation data.
+				if ( 'yes' === get_option( 'wpfmmsq_min_section_enabled', 'no' ) || 'yes' === get_option( 'wpfmmsq_max_section_enabled', 'no' ) || 'yes' === get_option( 'wpfmmsq_step_section_enabled', 'no' ) ) {
+					add_filter( 'woocommerce_available_variation', array( $this, 'set_quantity_input_variation_step_default' ), PHP_INT_MAX, 3 );
 				}
 
 				// Step.
@@ -1028,7 +1032,7 @@ if ( ! class_exists( 'WPFMMSQ_Core' ) ) :
 		/**
 		 * ajax_update_get_input_options.
 		 *
-		 * @version 5.4.6
+		 * @version 5.5.2
 		 * @since   1.6.1
 		 *
 		 * @todo    [dev] non-simple products (i.e. variable, grouped etc.)
@@ -1040,16 +1044,34 @@ if ( ! class_exists( 'WPFMMSQ_Core' ) ) :
 		function ajax_update_get_input_options() {
 			$this->verify_ajax_nonce_request( 'wpfmmsq_nonce', 'nonce' );
 
-			$return       = array();
 			$variation_id = ( isset( $_REQUEST['variation_id'] ) ? absint( wp_unslash( $_REQUEST['variation_id'] ) ) : 0 );
 			if ( $variation_id <= 0 ) {
 				wp_die();
 			}
-			$product_id      = wp_get_post_parent_id( $variation_id );
-			$variation_exact = $this->get_product_exact_qty( $product_id, 'allowed', '', $variation_id );
-			$min             = $this->get_product_qty_min_max( $product_id, 1, 'min', $variation_id );
-			$max             = $this->get_product_qty_min_max( $product_id, 0, 'max', $variation_id );
-			$step            = $this->get_product_qty_step( $product_id, 1, $variation_id );
+
+			wp_send_json( $this->get_variation_qty_input_options( $variation_id ) );
+		}
+
+		/**
+		 * get_variation_qty_input_options.
+		 *
+		 * @version 5.5.2
+		 * @since   5.5.2
+		 *
+		 * @param int $variation_id Variation ID.
+		 *
+		 * @return array
+		 */
+		function get_variation_qty_input_options( $variation_id ) {
+			$return     = array();
+			$product_id = wp_get_post_parent_id( $variation_id );
+			if ( $product_id <= 0 ) {
+				return $return;
+			}
+
+			$min  = $this->get_product_qty_min_max( $product_id, 1, 'min', $variation_id );
+			$max  = $this->get_product_qty_min_max( $product_id, 0, 'max', $variation_id );
+			$step = $this->get_product_qty_step( $product_id, 1, $variation_id );
 
 			$default = 0;
 
@@ -1144,7 +1166,8 @@ if ( ! class_exists( 'WPFMMSQ_Core' ) ) :
 			$return['max']     = $max;
 			$return['step']    = $step;
 			$return['default'] = $default;
-			wp_send_json( $return );
+
+			return $return;
 		}
 
 		/**
@@ -3407,6 +3430,35 @@ if ( ! class_exists( 'WPFMMSQ_Core' ) ) :
 			}
 
 			return apply_filters( 'wpfmmsq_get_product_qty_' . $min_or_max, $default, $product_id );
+		}
+
+		/**
+		 * set_quantity_input_variation_step_default.
+		 *
+		 * Attaches the variation step and default quantity to the available variation
+		 * data so the frontend can update the quantity input without an extra AJAX call.
+		 *
+		 * @version 5.5.2
+		 * @since   5.5.2
+		 *
+		 * @param array      $args       Variation data.
+		 * @param WC_Product $_product   Parent variable product.
+		 * @param WC_Product $_variation Variation product.
+		 *
+		 * @return array
+		 */
+		function set_quantity_input_variation_step_default( $args, $_product, $_variation ) {
+			if ( empty( $args ) ) {
+				return $args;
+			}
+
+			$variation_id = $this->get_product_id( $_variation );
+			$options      = $this->get_variation_qty_input_options( $variation_id );
+
+			$args['wpfmmsq_step']    = ( isset( $options['step'] ) ? $options['step'] : '' );
+			$args['wpfmmsq_default'] = ( isset( $options['default'] ) ? $options['default'] : '' );
+
+			return $args;
 		}
 
 		/**
