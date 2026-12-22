@@ -3,7 +3,7 @@ Contributors: wpcodefactory, omardabbas, karzin, anbinder, kousikmukherjeeli, ae
 Tags: minimum quantity, maximum quantity, dropdown, quantity, decimal quantity
 Requires at least: 6.1
 Tested up to: 7.2
-Stable tag: 5.5.2
+Stable tag: 5.5.3
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -344,6 +344,14 @@ ___
 Once activated, access the plugin's settings by navigating to the “WPFactory” menu and look for the relevant tab.
 
 == Changelog ==
+
+= 5.5.3 - 22/12/2026 =
+* Fix - Per Category Min/Max - Fixed Add to cart validation blocking customers even when the "Add to cart" validation option was set to "Do not validate".
+* Fix - Per Category Min - Fixed the Add to cart message showing the remaining quantity instead of the current quantity already in the cart for the category.
+* Fix - Per Category Min/Max - Category minimum/maximum on Add to cart now respects the "Role specific" setting.
+* Fix - Upgraded wpfactory/wpfactory-cross-selling (v1.1.7 => v1.2.4).
+* Fix - Upgraded wpfactory-key-manager (v1.0.8 => v1.1.2).
+* WC tested up to: 11.4.
 
 = 5.5.2 - 17/12/2026 =
 * Dev - Variable Products - Quantity min/max/step now apply instantly when a variation is selected, without the extra AJAX request and its delay on the product page.

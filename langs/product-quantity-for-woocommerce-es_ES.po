@@ -1998,25 +1998,25 @@ msgstr ""
 msgid "You need to deactivate Product Quantity Control for WooCommerce. <br/> %1$s back to plugins. %2$s"
 msgstr ""
 
-#: includes/pro/class-wpfmmsq-pro.php:346
-#: includes/pro/class-wpfmmsq-pro.php:397
+#: includes/pro/class-wpfmmsq-pro.php:354
+#: includes/pro/class-wpfmmsq-pro.php:405
 msgid "Maximum allowed quantity for category %1$s is %2$s. Your current quantity for this category is %3$s."
 msgstr ""
 
-#: includes/pro/class-wpfmmsq-pro.php:410
+#: includes/pro/class-wpfmmsq-pro.php:418
 msgid "Minimum allowed quantity for category %1$s is %2$s. Your current quantity is %3$s."
 msgstr ""
 
-#: includes/pro/class-wpfmmsq-pro.php:445
-#: includes/pro/class-wpfmmsq-pro.php:461
+#: includes/pro/class-wpfmmsq-pro.php:453
+#: includes/pro/class-wpfmmsq-pro.php:469
 msgid "Maximum allowed quantity for attribute %1$s is %2$s. Your current quantity for this attribute is %3$s."
 msgstr ""
 
-#: includes/pro/class-wpfmmsq-pro.php:525
+#: includes/pro/class-wpfmmsq-pro.php:533
 msgid "Allowed quantity for category %1$s is %2$s. Your current quantity is %3$s"
 msgstr ""
 
-#: includes/pro/class-wpfmmsq-pro.php:566
+#: includes/pro/class-wpfmmsq-pro.php:574
 msgid "Allowed quantity for attribute %1$s is %2$s. Your current quantity for this attribute item is %3$s"
 msgstr ""
 
@@ -2044,7 +2044,7 @@ msgstr ""
 msgid "Placeholders: %s, %s."
 msgstr ""
 
-#: includes/pro/class-wpfmmsq-pro.php:337
+#: includes/pro/class-wpfmmsq-pro.php:345
 msgid "Minimum allowed quantity for category %1$s is %2$s. You need to add at least %3$s more."
 msgstr ""
 
